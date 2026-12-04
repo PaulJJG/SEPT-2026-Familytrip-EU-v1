@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>26년 9월 가족 유럽여행</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parchment: '#f6f1e7',
+            ivory: '#fffdf9',
+            soft: '#faf6ee',
+            stoneBorder: '#dfd5c5',
+            navy: '#1b3448',
+            terracotta: '#b85d43',
+            terracottaSoft: '#f6e6e0',
+            brass: '#b8965a',
+            brassSoft: '#f5ecda',
+            pine: '#466656',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+          },
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Playfair Display & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    /* 유럽 그랜드 투어 양피지 질감 배경 */
+    body {
+      background-color: #f6f1e7;
+      background-image:
+        radial-gradient(rgba(184, 150, 90, 0.16) 1px, transparent 1px),
+        radial-gradient(rgba(27, 52, 72, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* 지도 컨테이너 명시적 높이 지정 */
+    #tripMap {
+      height: 380px;
+      min-height: 380px;
+      width: 100%;
+      background: #e8e2d5;
+      z-index: 1;
+    }
+
+    /* 1회성 위치 미리보기 핀 */
+    .preview-pin {
+      background: #b85d43;
+      color: #fffdf9;
+      font-size: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #fffdf9;
+      box-shadow: 0 4px 12px rgba(27, 52, 72, 0.35);
+    }
+    .preview-pin span {
+      transform: rotate(45deg);
+    }
+
+    /* 달력 기록 표시 점 */
+    .cal-day.has-data::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #b85d43;
+      margin-top: 2px;
+    }
+    .cal-day.selected::after {
+      background: #f0d08a;
+    }
+
+    /* 유럽풍 그랜드 투어 헤더 배너 */
+    .grand-tour-banner {
+      background: linear-gradient(135deg, #fffdf9 0%, #f9f1e2 100%);
+      box-shadow: 0 8px 28px rgba(27, 52, 72, 0.06);
+    }
+  </style>
+</head>
+<body class="text-[#232629] font-sans antialiased min-h-screen px-4 py-6 pb-20">
+  <div class="max-w-[1160px] mx-auto">
+
+    <!-- (1) 타이틀 및 Firestore 동기화 상태 헤더 -->
+    <header class="grand-tour-banner relative border border-stoneBorder rounded-2xl p-5 sm:p-6 mb-6 overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-navy via-brass to-terracotta"></div>
+
+      <div class="flex flex-wrap justify-between items-start sm:items-end gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-serif italic text-xs sm:text-sm tracking-[0.16em] uppercase text-brass font-semibold">
+              Grand Tour · Travel Journal
+            </span>
+            <span class="hidden sm:inline-block h-px w-10 bg-brass/50"></span>
+            <span class="font-serif text-xs tracking-[0.18em] uppercase text-terracotta font-semibold">
+              SEP 2026
+            </span>
+          </div>
+          <h1 id="pageTitle" class="text-2xl sm:text-3xl font-bold text-navy tracking-tight">
+            26년 9월 가족 유럽여행
+          </h1>
+
+          <!-- 4개국 루트 배너 -->
+          <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 mt-2.5 px-3 py-1 rounded-full bg-soft border border-stoneBorder/80 text-xs sm:text-sm text-navy font-medium">
+            <span>🇫🇷 프랑스</span>
+            <span class="text-brass font-bold">·</span>
+            <span>🇨🇭 스위스</span>
+            <span class="text-brass font-bold">·</span>
+            <span>🇦🇹 오스트리아</span>
+            <span class="text-brass font-bold">·</span>
+            <span>🇸🇰 슬로바키아</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-start sm:items-end gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="syncBadge" class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-full bg-ivory border border-stoneBorder text-gray-600 shadow-sm">
+              <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="syncText">DB 연결 중...</span>
+            </div>
+            <button type="button" id="btnReconnect" class="px-3 py-1.5 rounded-full bg-navy text-white text-xs font-semibold hover:bg-[#122536] transition shadow-sm">
+              ↻ 재연결
+            </button>
+          </div>
+          <span class="font-serif text-[11px] tracking-[0.2em] uppercase text-gray-400 hidden sm:inline">
+            POSTE AÉRIENNE · EUROPE ROUTE
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- (2) 상단부: Leaflet.js 지도 화면 (1회성 위치 미리보기 전용) -->
+    <section id="mapSection" class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-3.5 mb-5">
+      <div class="flex flex-wrap justify-between items-center gap-2 px-1.5 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-navy">📍 위치 미리보기 지도</span>
+          <span class="font-serif italic text-xs text-brass hidden sm:inline">Carte du Voyage</span>
+        </div>
+
+        <!-- 지도 컨트롤 바 -->
+        <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          <button type="button" id="btnClearPin" class="hidden px-3 py-1.5 rounded-lg border border-terracotta/40 bg-terracottaSoft text-terracotta hover:bg-terracotta hover:text-white transition font-semibold">
+            핀 지우기
+          </button>
+          <a id="btnOpenGoogleMaps" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg border border-pine/40 bg-soft text-pine hover:bg-pine hover:text-white transition font-semibold">
+            구글맵 열기 ↗
+          </a>
+          <select id="tileStyleSelect" aria-label="지도 스타일 선택" class="px-2.5 py-1.5 rounded-lg border border-stoneBorder bg-soft text-navy font-medium focus:outline-none focus:border-navy cursor-pointer">
+            <option value="osm">Standard (OSM)</option>
+            <option value="esri">Street (Esri)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 상단 안내 배지 -->
+      <div id="mapGuideBanner" class="mb-2.5 px-3.5 py-2 rounded-xl bg-soft border border-stoneBorder/80 text-xs text-navy flex items-center gap-2">
+        <span>🧭</span>
+        <span id="mapGuideText">아래 로그에서 <b>[📍 지도에서 보기]</b> 버튼을 누르면 해당 위치가 일회성으로 표시됩니다.</span>
+      </div>
+
+      <div id="tripMap" class="rounded-xl overflow-hidden border border-stoneBorder/70"></div>
+    </section>
+
+    <!-- (3) 중간 상단: 달력 (중복 선택 가능) -->
+    <section class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-4 sm:p-5 mb-5">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-3.5">
+        <div class="flex items-center gap-3">
+          <button type="button" id="prevMonthBtn" aria-label="이전 달" class="w-8 h-8 rounded-lg bg-soft border border-stoneBorder text-navy font-bold hover:bg-stoneBorder/50 transition">
+            ‹
+          </button>
+          <div id="calMonthTitle" class="text-base sm:text-lg font-bold text-navy min-w-[115px] text-center">
+            2026년 9월
+          </div>
+          <button type="button" id="nextMonthBtn" aria-label="다음 달" class="w-8 h-8 rounded-lg bg-soft border border-stoneBorder text-navy font-bold hover:bg-stoneBorder/50 transition">
+            ›
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="selectedDatesBadge" class="text-xs font-semibold text-terracotta bg-terracottaSoft border border-terracotta/20 px-3 py-1 rounded-full">
+            전체 날짜 표시 중
+          </span>
+          <button type="button" id="clearDatesBtn" class="px-3 py-1.5 rounded-lg border border-stoneBorder text-xs text-gray-600 hover:border-navy hover:text-navy transition">
+            선택 해제
+          </button>
+        </div>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+    </section>
+
+    <!-- (4) 중간 하단: 대시보드 박스 3개 (반응형 3열 그리드) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+      <!-- 맨 왼쪽 박스: 집계 기간 -->
+      <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-5 flex flex-col justify-between min-h-[132px] relative overflow-hidden">
+        <div class="absolute top-0 left-0 bottom-0 w-1 bg-brass"></div>
+        <div class="flex items-center justify-between mb-2 pl-2">
+          <span class="text-xs sm:text-sm font-semibold text-gray-500">🗓️ 집계 기간</span>
+          <span class="font-serif italic text-xs text-brass">Duration</span>
+        </div>
+        <div class="pl-2">
+          <div class="text-3xl font-bold text-navy">
+            <span id="summaryDaysCount" class="font-serif text-4xl">0</span><span class="text-base font-medium ml-1 text-gray-600">일</span>
+          </div>
+          <div id="summaryDaysSubtext" class="text-xs text-gray-500 mt-1">전체 기록 기준</div>
+        </div>
+      </div>
+
+      <!-- 가운데 박스: 방문 장소 -->
+      <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-5 flex flex-col justify-between min-h-[132px] relative overflow-hidden">
+        <div class="absolute top-0 left-0 bottom-0 w-1 bg-navy/85"></div>
+        <div class="flex items-center justify-between mb-2 pl-2">
+          <span class="text-xs sm:text-sm font-semibold text-gray-500">🗺️ 방문 장소</span>
+          <span class="font-serif italic text-xs text-brass">Destinations</span>
+        </div>
+        <div class="pl-2">
+          <div class="text-3xl font-bold text-navy">
+            <span id="totalPlacesCount" class="font-serif text-4xl">0</span><span class="text-base font-medium ml-1 text-gray-600">곳</span>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">필터링된 기록 기준</div>
+        </div>
+      </div>
+
+      <!-- 오른쪽 박스: 지출 총액 -->
+      <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-5 flex flex-col justify-between min-h-[132px] relative overflow-hidden">
+        <div class="absolute top-0 left-0 bottom-0 w-1 bg-terracotta/85"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pl-2">
+          <span class="text-xs sm:text-sm font-semibold text-gray-500">💶 지출 총액</span>
+          <button type="button" id="btnOpenRateModal" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stoneBorder bg-soft text-[11px] font-semibold text-navy hover:border-navy hover:bg-brassSoft transition">
+            ⚙️ 환율 설정
+          </button>
+        </div>
+
+        <!-- 전체 한화 환산 금액 ('총' 글자 없이 표시) -->
+        <div id="grandTotalKrw" class="pl-2 mb-2 text-xl sm:text-2xl font-bold text-navy tracking-tight">
+          한화 약 0원
+        </div>
+
+        <!-- 화폐별 합산 칩 목록 -->
+        <div id="totalExpenseList" class="flex flex-wrap gap-1.5 items-center pl-2">
+          <span class="text-xs text-gray-400">지출 내역 없음</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- (5) 하단: 여행 기록 입력란 (2단 반응형 카드) -->
+    <section class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm p-4 sm:p-5 mb-6">
+      <div class="flex items-center justify-between mb-3.5 pb-2 border-b border-stoneBorder/70">
+        <span class="text-sm font-bold text-navy">✍️ 여행 기록 추가</span>
+        <span class="font-serif italic text-xs text-brass">New Journal Entry</span>
+      </div>
+
+      <form id="logForm" class="space-y-3">
+        <!-- Row 1: 국가 / 날짜 / 시간 / 장소 / 실제 주소 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[136px_138px_104px_1fr_1.45fr] gap-2.5 items-end">
+          <div class="flex flex-col gap-1">
+            <label for="inputCountry" class="text-xs font-semibold text-gray-500">국가</label>
+            <select id="inputCountry" required class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm font-medium focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="inputDate" class="text-xs font-semibold text-gray-500">날짜</label>
+            <input type="date" id="inputDate" required class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="inputTime" class="text-xs font-semibold text-gray-500">시간</label>
+            <input type="time" id="inputTime" required class="h-10 px-2 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="inputPlace" class="text-xs font-semibold text-gray-500">장소</label>
+            <input type="text" id="inputPlace" placeholder="예: 에펠탑, 할슈타트" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+            <label for="inputAddress" class="text-xs font-semibold text-gray-500">실제 주소 <span class="font-normal text-gray-400">(구글맵 주소 복사·붙여넣기, 선택)</span></label>
+            <input type="text" id="inputAddress" placeholder="예: Champ de Mars, 5 Av. Anatole France, 75007 Paris" class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+        </div>
+
+        <!-- Row 2: 활동 / 상세내용 / [유형 + 지출액 + 화폐] / 추가 버튼 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[0.95fr_1.15fr_305px_86px] gap-2.5 items-end">
+          <div class="flex flex-col gap-1">
+            <label for="inputActivity" class="text-xs font-semibold text-gray-500">활동</label>
+            <input type="text" id="inputActivity" placeholder="예: 전망대 관람 및 야경 촬영" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="inputDetails" class="text-xs font-semibold text-gray-500">상세내용 <span class="font-normal text-gray-400">(선택)</span></label>
+            <input type="text" id="inputDetails" placeholder="예: 사전 예약 티켓 사용, 가족 단체 사진" class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+            <label for="inputExpense" class="text-xs font-semibold text-gray-500">지출 (유형 / 금액 / 화폐)</label>
+            <div class="grid grid-cols-[106px_1fr_72px] gap-1.5">
+              <select id="inputCategory" aria-label="지출 유형" class="h-10 px-2 rounded-xl border border-stoneBorder bg-soft text-xs sm:text-sm font-medium focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+              <input type="number" id="inputExpense" placeholder="0" step="0.01" min="0" class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full min-w-0" />
+              <select id="inputCurrency" aria-label="화폐 단위" class="h-10 px-1.5 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+            </div>
+          </div>
+          <button type="submit" id="btnAdd" class="h-10 rounded-xl bg-navy text-white text-sm font-bold hover:bg-[#122536] active:scale-[0.98] transition disabled:opacity-50 w-full shadow-sm sm:col-span-2 lg:col-span-1">
+            추가
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- (6) 앤티크 브라스 장식 구분선 -->
+    <div class="flex items-center justify-center gap-3 my-8">
+      <div class="flex-1 h-px bg-gradient-to-r from-transparent to-brass/70"></div>
+      <span class="font-serif italic text-xs tracking-[0.2em] text-brass">✦ ✦ ✦</span>
+      <div class="flex-1 h-px bg-gradient-to-l from-transparent to-brass/70"></div>
+    </div>
+
+    <!-- (7) 로그 화면 (날짜별 그룹 박스 + 시계열 타임라인) -->
+    <section>
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-lg sm:text-xl font-bold text-navy">🧭 여행 타임라인 로그</h2>
+          <span class="font-serif italic text-xs sm:text-sm text-brass hidden sm:inline">Chronicle by Date</span>
+        </div>
+        <span id="logCountText" class="text-xs sm:text-sm font-medium text-gray-500 bg-ivory border border-stoneBorder px-3 py-1 rounded-full">
+          총 0건
+        </span>
+      </div>
+      <div id="logList" class="flex flex-col gap-5"></div>
+    </section>
+  </div>
+
+  <!-- 삭제 확인 커스텀 모달 -->
+  <div id="deleteModal" class="fixed inset-0 bg-navy/40 backdrop-blur-[1px] hidden items-center justify-center p-4 z-[9998]">
+    <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-xl max-w-sm w-full p-5">
+      <h3 class="text-base font-bold text-navy mb-1.5">여행 기록 삭제</h3>
+      <p id="deleteModalMsg" class="text-sm text-gray-600 mb-5">이 여행 기록을 삭제할까요?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelDeleteBtn" class="px-4 py-2 rounded-xl border border-stoneBorder text-sm font-medium text-gray-600 hover:bg-soft transition">
+          취소
+        </button>
+        <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-[#d64545] text-white text-sm font-semibold hover:bg-red-700 transition">
+          삭제
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 여행 기록 수정 커스텀 모달 -->
+  <div id="editModal" class="fixed inset-0 bg-navy/45 backdrop-blur-[2px] hidden items-center justify-center p-4 z-[9998]">
+    <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div class="h-1 bg-gradient-to-r from-navy via-brass to-terracotta"></div>
+      <div class="px-5 py-4 border-b border-stoneBorder/80 flex items-center justify-between bg-gradient-to-r from-[#f7f1e6] to-[#fbf8f2]">
+        <div>
+          <span class="font-serif italic text-xs tracking-[0.14em] text-brass font-semibold">Edit Journal Entry</span>
+          <h3 class="text-base sm:text-lg font-bold text-navy">여행 기록 수정</h3>
+        </div>
+        <button type="button" id="closeEditModalBtn" aria-label="닫기" class="w-8 h-8 rounded-lg border border-stoneBorder bg-ivory text-gray-500 hover:text-navy hover:border-navy transition flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <form id="editForm" class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="editCountry" class="text-xs font-semibold text-gray-500">국가</label>
+            <select id="editCountry" required class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm font-medium focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="editDate" class="text-xs font-semibold text-gray-500">날짜</label>
+            <input type="date" id="editDate" required class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="editTime" class="text-xs font-semibold text-gray-500">시간</label>
+            <input type="time" id="editTime" required class="h-10 px-2.5 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="editPlace" class="text-xs font-semibold text-gray-500">장소</label>
+            <input type="text" id="editPlace" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="editAddress" class="text-xs font-semibold text-gray-500">실제 주소 (구글맵 주소)</label>
+            <input type="text" id="editAddress" placeholder="구글맵 실제 주소 붙여넣기" class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="editActivity" class="text-xs font-semibold text-gray-500">활동</label>
+          <input type="text" id="editActivity" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="editDetails" class="text-xs font-semibold text-gray-500">상세내용 <span class="font-normal text-gray-400">(선택)</span></label>
+          <input type="text" id="editDetails" placeholder="상세 메모를 입력하세요" class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="editExpense" class="text-xs font-semibold text-gray-500">지출 (유형 / 금액 / 화폐)</label>
+          <div class="grid grid-cols-[120px_1fr_88px] gap-2">
+            <select id="editCategory" aria-label="지출 유형" class="h-10 px-2 rounded-xl border border-stoneBorder bg-soft text-sm font-medium focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+            <input type="number" id="editExpense" placeholder="0" step="0.01" min="0" class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full min-w-0" />
+            <select id="editCurrency" aria-label="화폐 단위" class="h-10 px-2 rounded-xl border border-stoneBorder bg-soft text-sm focus:outline-none focus:border-navy focus:bg-white w-full cursor-pointer"></select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-stoneBorder/70">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-xl border border-stoneBorder text-sm font-medium text-gray-600 hover:bg-soft transition">
+            취소
+          </button>
+          <button type="submit" id="saveEditBtn" class="px-5 py-2 rounded-xl bg-navy text-white text-sm font-bold hover:bg-[#122536] transition disabled:opacity-50">
+            수정 저장
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 환율 설정 커스텀 모달 -->
+  <div id="rateModal" class="fixed inset-0 bg-navy/45 backdrop-blur-[2px] hidden items-center justify-center p-4 z-[9998]">
+    <div class="bg-ivory border border-stoneBorder rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="h-1 bg-gradient-to-r from-navy via-brass to-terracotta"></div>
+      <div class="px-5 py-4 border-b border-stoneBorder/80 flex items-center justify-between bg-gradient-to-r from-[#f7f1e6] to-[#fbf8f2]">
+        <div>
+          <span class="font-serif italic text-xs tracking-[0.14em] text-brass font-semibold">Exchange Rates</span>
+          <h3 class="text-base font-bold text-navy">적용 환율 설정 (1단위 → 원)</h3>
+        </div>
+        <button type="button" id="closeRateModalBtn" aria-label="닫기" class="w-8 h-8 rounded-lg border border-stoneBorder bg-ivory text-gray-500 hover:text-navy hover:border-navy transition flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <form id="rateForm" class="p-5 space-y-3">
+        <div class="grid grid-cols-[90px_1fr_32px] items-center gap-2">
+          <label for="rateEUR" class="text-sm font-bold text-navy">EUR (€)</label>
+          <input type="number" id="rateEUR" step="1" min="1" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm font-semibold text-right focus:outline-none focus:border-navy focus:bg-white" />
+          <span class="text-xs text-gray-500 font-medium">원</span>
+        </div>
+        <div class="grid grid-cols-[90px_1fr_32px] items-center gap-2">
+          <label for="rateCHF" class="text-sm font-bold text-navy">CHF</label>
+          <input type="number" id="rateCHF" step="1" min="1" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm font-semibold text-right focus:outline-none focus:border-navy focus:bg-white" />
+          <span class="text-xs text-gray-500 font-medium">원</span>
+        </div>
+        <div class="grid grid-cols-[90px_1fr_32px] items-center gap-2">
+          <label for="rateUSD" class="text-sm font-bold text-navy">USD ($)</label>
+          <input type="number" id="rateUSD" step="1" min="1" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm font-semibold text-right focus:outline-none focus:border-navy focus:bg-white" />
+          <span class="text-xs text-gray-500 font-medium">원</span>
+        </div>
+        <div class="grid grid-cols-[90px_1fr_32px] items-center gap-2">
+          <label for="rateGBP" class="text-sm font-bold text-navy">GBP (£)</label>
+          <input type="number" id="rateGBP" step="1" min="1" required class="h-10 px-3 rounded-xl border border-stoneBorder bg-soft text-sm font-semibold text-right focus:outline-none focus:border-navy focus:bg-white" />
+          <span class="text-xs text-gray-500 font-medium">원</span>
+        </div>
+
+        <div class="flex justify-between items-center pt-3 border-t border-stoneBorder/70">
+          <button type="button" id="resetRatesBtn" class="px-3 py-2 rounded-xl border border-stoneBorder text-xs font-semibold text-gray-600 hover:border-navy hover:text-navy transition">
+            기본값 복원
+          </button>
+          <div class="flex gap-2">
+            <button type="button" id="cancelRateBtn" class="px-4 py-2 rounded-xl border border-stoneBorder text-sm font-medium text-gray-600 hover:bg-soft transition">
+              취소
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-navy text-white text-sm font-bold hover:bg-[#122536] transition">
+              적용
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-5 bg-navy text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium opacity-0 pointer-events-none transition-all duration-200 z-[9999] shadow-lg text-center max-w-[90vw]"></div>
+
+  <!-- Leaflet 1.9.4 JS (unpkg + cdnjs 이중 폴백 로더) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function ensureLeafletLoaded() {
+      if (typeof window.L === "undefined") {
+        var fallbackScript = document.createElement("script");
+        fallbackScript.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+        fallbackScript.onload = function () {
+          if (typeof window.__onLeafletReady === "function") {
+            window.__onLeafletReady();
+          }
+        };
+        document.head.appendChild(fallbackScript);
+      }
+    })();
+  </script>
+
+  <!-- 메인 애플리케이션 스크립트 (일반 <script>로 지도/UI 즉시 렌더링, Firebase는 동적 import) -->
+  <script>
+    /* =========================================================================
+       [1] 사용자 설정 & 데이터 영역 (추후 코드 수정 없이 여기만 변경하세요)
+       ========================================================================= */
+    const APP_CONFIG = {
+      title: "26년 9월 가족 유럽여행",
+      defaultYear: 2026,
+      defaultMonth: 9,
+      defaultInputDate: "2026-09-03",
+      defaultInputTime: "10:00",
+      mapCenter: [47.5, 9.5],
+      mapZoom: 5,
+      defaultTileStyle: "osm",
+
+      // 지출 유형 (5개 구분)
+      expenseCategories: [
+        { value: "교통", label: "🚆 교통" },
+        { value: "음식", label: "🍽️ 음식" },
+        { value: "관광비", label: "🎟️ 관광비" },
+        { value: "쇼핑", label: "🛍️ 쇼핑" },
+        { value: "기타", label: "📌 기타" }
+      ],
+
+      // 지원 화폐 단위 목록
+      currencies: [
+        { code: "EUR", symbol: "€" },
+        { code: "CHF", symbol: "CHF" },
+        { code: "KRW", symbol: "₩" },
+        { code: "USD", symbol: "$" },
+        { code: "GBP", symbol: "£" }
+      ],
+
+      // 기본 적용 환율 (1 외화 단위 -> KRW 원)
+      exchangeRates: {
+        KRW: 1,
+        EUR: 1500,
+        CHF: 1600,
+        USD: 1380,
+        GBP: 1760
+      },
+
+      // Firestore 컬렉션 및 타임아웃(ms)
+      collectionName: "europe_trip_2026_09_logs",
+      dbTimeoutMs: 8000,
+      localBackupKey: "europe_trip_2026_09_backup_v1",
+      ratesStorageKey: "europe_trip_2026_09_rates_v1"
+    };
+
+    // 방문 국가 목록
+    const COUNTRIES = [
+      { code: "FR", name: "프랑스", enName: "France", flag: "🇫🇷" },
+      { code: "CH", name: "스위스", enName: "Switzerland", flag: "🇨🇭" },
+      { code: "AT", name: "오스트리아", enName: "Austria", flag: "🇦🇹" },
+      { code: "SK", name: "슬로바키아", enName: "Slovakia", flag: "🇸🇰" }
+    ];
+
+    // 무료 지도 타일 2종 (Standard OSM / Street Esri — CartoDB 미사용)
+    const TILE_PROVIDERS = {
+      osm: {
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      },
+      esri: {
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 19
+      }
+    };
+
+    // 유럽 4개국 주요 명소 & 도시 내장 좌표 사전 (40+곳, 1회성 지오코딩 최후 폴백)
+    const BUILTIN_LANDMARKS = [
+      // France
+      { keys: ["에펠탑", "eiffel"], lat: 48.8584, lng: 2.2945 },
+      { keys: ["루브르", "louvre"], lat: 48.8606, lng: 2.3376 },
+      { keys: ["개선문", "에투알", "arc de triomphe"], lat: 48.8738, lng: 2.2950 },
+      { keys: ["몽마르뜨", "몽마르트", "사크레쾨르", "montmartre", "sacre-coeur"], lat: 48.8867, lng: 2.3431 },
+      { keys: ["베르사유", "versailles"], lat: 48.8049, lng: 2.1204 },
+      { keys: ["오르세", "orsay"], lat: 48.8600, lng: 2.3266 },
+      { keys: ["노트르담", "notre-dame", "notre dame"], lat: 48.8530, lng: 2.3499 },
+      { keys: ["샹젤리제", "champs-elysees", "champs elysees"], lat: 48.8698, lng: 2.3078 },
+      { keys: ["오랑주리", "orangerie"], lat: 48.8638, lng: 2.3227 },
+      { keys: ["생트샤펠", "sainte-chapelle"], lat: 48.8554, lng: 2.3450 },
+      { keys: ["샤를드골", "cdg"], lat: 49.0097, lng: 2.5479 },
+      { keys: ["파리", "paris"], lat: 48.8566, lng: 2.3522 },
+      { keys: ["스트라스부르", "strasbourg"], lat: 48.5734, lng: 7.7521 },
+      { keys: ["쁘띠 프랑스", "쁘띠프랑스", "petite france"], lat: 48.5808, lng: 7.7405 },
+      { keys: ["콜마르", "colmar"], lat: 48.0794, lng: 7.3585 },
+      // Switzerland
+      { keys: ["바젤", "basel"], lat: 47.5596, lng: 7.5886 },
+      { keys: ["루체른", "카펠교", "lucerne", "luzern", "kapellbrucke"], lat: 47.0502, lng: 8.3093 },
+      { keys: ["리기산", "리기", "rigi"], lat: 47.0567, lng: 8.4853 },
+      { keys: ["필라투스", "pilatus"], lat: 46.9794, lng: 8.2564 },
+      { keys: ["인터라켄", "interlaken"], lat: 46.6863, lng: 7.8632 },
+      { keys: ["융프라우", "융프라우요흐", "jungfrau", "jungfraujoch"], lat: 46.5475, lng: 7.9851 },
+      { keys: ["그린델발트", "grindelwald"], lat: 46.6242, lng: 8.0414 },
+      { keys: ["피르스트", "first"], lat: 46.6606, lng: 8.0539 },
+      { keys: ["라우터브루넨", "lauterbrunnen"], lat: 46.5935, lng: 7.9091 },
+      { keys: ["뮈렌", "murren", "mürren"], lat: 46.5594, lng: 7.8926 },
+      { keys: ["브리엔츠", "brienz"], lat: 46.7547, lng: 8.0372 },
+      { keys: ["체르마트", "zermatt"], lat: 46.0207, lng: 7.7491 },
+      { keys: ["마터호른", "matterhorn"], lat: 45.9763, lng: 7.6586 },
+      { keys: ["고르너그라트", "gornergrat"], lat: 45.9836, lng: 7.7850 },
+      { keys: ["베른", "bern"], lat: 46.9480, lng: 7.4474 },
+      { keys: ["취리히", "zurich", "zürich"], lat: 47.3769, lng: 8.5417 },
+      // Austria
+      { keys: ["잘츠부르크", "salzburg"], lat: 47.8095, lng: 13.0550 },
+      { keys: ["미라벨", "mirabell"], lat: 47.8055, lng: 13.0422 },
+      { keys: ["호엔잘츠부르크", "hohensalzburg"], lat: 47.7952, lng: 13.0475 },
+      { keys: ["할슈타트", "hallstatt"], lat: 47.5622, lng: 13.6493 },
+      { keys: ["장크트길겐", "장크트 길겐", "st. gilgen", "sankt gilgen"], lat: 47.7670, lng: 13.3637 },
+      { keys: ["볼프강", "wolfgang"], lat: 47.7385, lng: 13.4481 },
+      { keys: ["인스브루크", "innsbruck"], lat: 47.2692, lng: 11.4041 },
+      { keys: ["벨베데레", "belvedere"], lat: 48.1915, lng: 16.3809 },
+      { keys: ["쇤브룬", "쉔브룬", "schonbrunn", "schönbrunn"], lat: 48.1845, lng: 16.3122 },
+      { keys: ["슈테판", "stephen", "stephansdom"], lat: 48.2085, lng: 16.3731 },
+      { keys: ["호프부르크", "hofburg"], lat: 48.2065, lng: 16.3653 },
+      { keys: ["오페라", "빈 국립 오페라", "staatsoper", "opera"], lat: 48.2030, lng: 16.3691 },
+      { keys: ["비엔나", "빈", "vienna", "wien"], lat: 48.2082, lng: 16.3738 },
+      // Slovakia
+      { keys: ["브라티슬라바 성", "bratislava castle"], lat: 48.1421, lng: 17.1000 },
+      { keys: ["브라티슬라바", "bratislava"], lat: 48.1486, lng: 17.1077 }
+    ];
+
+    // Google Firestore 설정
+    const firebaseConfig = {
+      apiKey: "AIzaSyCk_4V2zeydTl328F75i78_ZZ2P9R964xI",
+      authDomain: "pj-test-1147d.firebaseapp.com",
+      projectId: "pj-test-1147d",
+      storageBucket: "pj-test-1147d.firebasestorage.app",
+      messagingSenderId: "435463981096",
+      appId: "1:435463981096:web:97fd8398327b2ebe154d1d",
+      measurementId: "G-N8NNW2WBF9"
+    };
+    /* ========================================================================= */
+
+
+    /* [2] 전역 상태 변수 */
+    let logs = [];
+    let selectedDates = new Set();
+    let viewYear = APP_CONFIG.defaultYear;
+    let viewMonth = APP_CONFIG.defaultMonth;
+    let exchangeRates = { ...APP_CONFIG.exchangeRates };
+    let pendingDeleteId = null;
+    let editingLogId = null;
+
+    // Firebase 동적 모듈 상태
+    let fbFirestoreMod = null;
+    let db = null;
+    let logsColRef = null;
+    let unsubscribeSnapshot = null;
+    let isOnlineMode = false;
+
+    // Leaflet 지도 인스턴스 (1회성 단일 핀 전용)
+    let map = null;
+    let currentTileLayer = null;
+    let tileErrorCount = 0;
+    let previewMarker = null;
+
+    /* [3] DOM 요소 참조 */
+    const elTitle = document.getElementById("pageTitle");
+    const elSyncDot = document.getElementById("syncDot");
+    const elSyncText = document.getElementById("syncText");
+    const elBtnReconnect = document.getElementById("btnReconnect");
+    const elMapSection = document.getElementById("mapSection");
+    const elTripMap = document.getElementById("tripMap");
+    const elTileStyleSelect = document.getElementById("tileStyleSelect");
+    const elBtnClearPin = document.getElementById("btnClearPin");
+    const elBtnOpenGoogleMaps = document.getElementById("btnOpenGoogleMaps");
+    const elMapGuideText = document.getElementById("mapGuideText");
+
+    const elCalMonthTitle = document.getElementById("calMonthTitle");
+    const elCalendarGrid = document.getElementById("calendarGrid");
+    const elSelectedDatesBadge = document.getElementById("selectedDatesBadge");
+
+    const elSummaryDaysCount = document.getElementById("summaryDaysCount");
+    const elSummaryDaysSubtext = document.getElementById("summaryDaysSubtext");
+    const elTotalPlacesCount = document.getElementById("totalPlacesCount");
+    const elGrandTotalKrw = document.getElementById("grandTotalKrw");
+    const elTotalExpenseList = document.getElementById("totalExpenseList");
+
+    const elLogList = document.getElementById("logList");
+    const elLogCountText = document.getElementById("logCountText");
+    const elToast = document.getElementById("toast");
+
+    const elForm = document.getElementById("logForm");
+    const elInputCountry = document.getElementById("inputCountry");
+    const elInputDate = document.getElementById("inputDate");
+    const elInputTime = document.getElementById("inputTime");
+    const elInputPlace = document.getElementById("inputPlace");
+    const elInputAddress = document.getElementById("inputAddress");
+    const elInputActivity = document.getElementById("inputActivity");
+    const elInputDetails = document.getElementById("inputDetails");
+    const elInputCategory = document.getElementById("inputCategory");
+    const elInputExpense = document.getElementById("inputExpense");
+    const elInputCurrency = document.getElementById("inputCurrency");
+    const elBtnAdd = document.getElementById("btnAdd");
+
+    const elDeleteModal = document.getElementById("deleteModal");
+    const elDeleteModalMsg = document.getElementById("deleteModalMsg");
+    const elCancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+    const elConfirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+    const elEditModal = document.getElementById("editModal");
+    const elEditForm = document.getElementById("editForm");
+    const elEditCountry = document.getElementById("editCountry");
+    const elEditDate = document.getElementById("editDate");
+    const elEditTime = document.getElementById("editTime");
+    const elEditPlace = document.getElementById("editPlace");
+    const elEditAddress = document.getElementById("editAddress");
+    const elEditActivity = document.getElementById("editActivity");
+    const elEditDetails = document.getElementById("editDetails");
+    const elEditCategory = document.getElementById("editCategory");
+    const elEditExpense = document.getElementById("editExpense");
+    const elEditCurrency = document.getElementById("editCurrency");
+    const elCloseEditModalBtn = document.getElementById("closeEditModalBtn");
+    const elCancelEditBtn = document.getElementById("cancelEditBtn");
+    const elSaveEditBtn = document.getElementById("saveEditBtn");
+
+    const elBtnOpenRateModal = document.getElementById("btnOpenRateModal");
+    const elRateModal = document.getElementById("rateModal");
+    const elRateForm = document.getElementById("rateForm");
+    const elCloseRateModalBtn = document.getElementById("closeRateModalBtn");
+    const elCancelRateBtn = document.getElementById("cancelRateBtn");
+    const elResetRatesBtn = document.getElementById("resetRatesBtn");
+    const elRateEUR = document.getElementById("rateEUR");
+    const elRateCHF = document.getElementById("rateCHF");
+    const elRateUSD = document.getElementById("rateUSD");
+    const elRateGBP = document.getElementById("rateGBP");
+
+    /* [4] 유틸리티 & 데이터 정규화(구버전 호환) */
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove("opacity-0", "translate-y-5");
+      elToast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.add("opacity-0", "translate-y-5");
+        elToast.classList.remove("opacity-100", "translate-y-0");
+      }, 3200);
+    }
+
+    function setSyncStatus(state, text) {
+      elSyncText.textContent = text;
+      elSyncDot.className = "w-2.5 h-2.5 rounded-full";
+      if (state === "connected") {
+        elSyncDot.classList.add("bg-emerald-500");
+      } else if (state === "syncing") {
+        elSyncDot.classList.add("bg-amber-400", "animate-pulse");
+      } else {
+        elSyncDot.classList.add("bg-[#d64545]");
+      }
+    }
+
+    function withTimeout(promise, ms = APP_CONFIG.dbTimeoutMs, label = "요청") {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`${label} 타임아웃 (${ms / 1000}초)`)), ms)
+        )
+      ]);
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // 기존 Firestore 데이터 호환성 처리
+    function normalizeRecord(raw) {
+      return {
+        ...raw,
+        country: raw.country || "FR",
+        category: raw.category || "기타",
+        address: (raw.address || raw.mapUrl || "").trim(),
+        currency: raw.currency || "EUR",
+        expense: Number(raw.expense) || 0,
+        details: raw.details || ""
+      };
+    }
+
+    function getCountryInfo(code) {
+      return COUNTRIES.find((c) => c.code === code) || COUNTRIES[0];
+    }
+
+    function getCategoryLabel(val) {
+      const target = val || "기타";
+      const found = APP_CONFIG.expenseCategories.find((c) => c.value === target);
+      return found ? found.label : target;
+    }
+
+    function getCurrencySymbol(code) {
+      const found = APP_CONFIG.currencies.find((c) => c.code === code);
+      return found ? found.symbol : code;
+    }
+
+    function formatAmount(amount, currency) {
+      const num = Number(amount) || 0;
+      const isInt = currency === "KRW" || Number.isInteger(num);
+      return num.toLocaleString("ko-KR", {
+        minimumFractionDigits: isInt ? 0 : 2,
+        maximumFractionDigits: isInt ? 0 : 2
+      });
+    }
+
+    function convertToKRW(amount, currency) {
+      const num = Number(amount) || 0;
+      if (num <= 0) return 0;
+      const rate = exchangeRates[currency] || 1;
+      return Math.round(num * rate);
+    }
+
+    function formatKRW(krwValue) {
+      return Math.round(Number(krwValue) || 0).toLocaleString("ko-KR");
+    }
+
+    function loadSavedRates() {
+      try {
+        const raw = localStorage.getItem(APP_CONFIG.ratesStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          exchangeRates = { ...APP_CONFIG.exchangeRates, ...parsed, KRW: 1 };
+        }
+      } catch (_) {
+        exchangeRates = { ...APP_CONFIG.exchangeRates };
+      }
+    }
+
+    function saveRates() {
+      try {
+        localStorage.setItem(APP_CONFIG.ratesStorageKey, JSON.stringify(exchangeRates));
+      } catch (_) {}
+    }
+
+    function formatDotDateWithWeekday(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-").map(Number);
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      const mm = String(parts[1]).padStart(2, "0");
+      const dd = String(parts[2]).padStart(2, "0");
+      return `${parts[0]}.${mm}.${dd} (${days[d.getDay()]})`;
+    }
+
+    function saveLocalBackup(data) {
+      try {
+        localStorage.setItem(APP_CONFIG.localBackupKey, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(APP_CONFIG.localBackupKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.map(normalizeRecord);
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function isValidCoordPair(lat, lng) {
+      return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    function buildGoogleMapsLink(address, place, lat, lng) {
+      const trimmed = (address || "").trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+      }
+      if (isValidCoordPair(lat, lng)) {
+        return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      }
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place || "")}`;
+    }
+
+    /* =========================================================================
+       [5] 6단계 1회성 지오코딩 엔진 (로그의 [📍 지도에서 보기] 클릭 시 실행)
+       ========================================================================= */
+    function extractCoordsFromText(text) {
+      if (!text) return null;
+      const cleaned = text.trim();
+
+      // !3d위도!4d경도
+      const bangMatch = cleaned.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      if (bangMatch) {
+        const lat = parseFloat(bangMatch[1]);
+        const lng = parseFloat(bangMatch[2]);
+        if (isValidCoordPair(lat, lng)) return { lat, lng, source: "좌표" };
+      }
+
+      // @위도,경도
+      const atMatch = cleaned.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (atMatch) {
+        const lat = parseFloat(atMatch[1]);
+        const lng = parseFloat(atMatch[2]);
+        if (isValidCoordPair(lat, lng)) return { lat, lng, source: "좌표" };
+      }
+
+      // 쿼리 파라미터
+      const queryMatch = cleaned.match(/[?&](?:q|ll|center|query)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
+      if (queryMatch) {
+        const lat = parseFloat(queryMatch[1]);
+        const lng = parseFloat(queryMatch[2]);
+        if (isValidCoordPair(lat, lng)) return { lat, lng, source: "좌표" };
+      }
+
+      // 직접 "lat, lng"
+      const directMatch = cleaned.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
+      if (directMatch) {
+        const lat = parseFloat(directMatch[1]);
+        const lng = parseFloat(directMatch[2]);
+        if (isValidCoordPair(lat, lng)) return { lat, lng, source: "직접 좌표" };
+      }
+
+      return null;
+    }
+
+    function extractPlaceNameFromMapUrl(mapUrl) {
+      if (!mapUrl) return "";
+      const match = mapUrl.match(/\/maps\/place\/([^/?]+)/i);
+      if (match && match[1]) {
+        try {
+          return decodeURIComponent(match[1].replace(/\+/g, " ")).trim();
+        } catch (_) {
+          return match[1].replace(/\+/g, " ").trim();
+        }
+      }
+      return "";
+    }
+
+    function buildRefinedAddressQueries(rawAddress, enCountry) {
+      const queries = [];
+      const seen = new Set();
+      const pushUnique = (q) => {
+        const normalized = (q || "").replace(/\s+/g, " ").trim();
+        if (normalized && !seen.has(normalized.toLowerCase())) {
+          seen.add(normalized.toLowerCase());
+          queries.push(normalized);
+        }
+      };
+
+      // 괄호, 대괄호, 상세 층수 제거
+      const noParens = rawAddress
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\[[^\]]*\]/g, " ")
+        .replace(/\b\d+\s*(?:F|층|floor|etage|st\.|og)\b/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (noParens && noParens !== rawAddress) pushUnique(noParens);
+
+      const commaParts = noParens.split(",").map((s) => s.trim()).filter(Boolean);
+      if (commaParts.length >= 2) {
+        const afterFirstComma = commaParts.slice(1).join(", ");
+        pushUnique(afterFirstComma);
+        if (enCountry && !afterFirstComma.toLowerCase().includes(enCountry.toLowerCase())) {
+          pushUnique(`${afterFirstComma}, ${enCountry}`);
+        }
+      }
+      if (commaParts.length >= 3) {
+        pushUnique(commaParts.slice(-2).join(", "));
+      }
+      if (enCountry && !noParens.toLowerCase().includes(enCountry.toLowerCase())) {
+        pushUnique(`${noParens}, ${enCountry}`);
+      }
+
+      return queries;
+    }
+
+    async function queryNominatim(query) {
+      if (!query) return null;
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q=${encodeURIComponent(query)}`;
+        const res = await withTimeout(fetch(url, { headers: { "Accept-Language": "ko,en" } }), 4500, "Nominatim");
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const lat = parseFloat(data[0].lat);
+          const lng = parseFloat(data[0].lon);
+          if (isValidCoordPair(lat, lng)) {
+            return { lat, lng, source: "Nominatim" };
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function queryPhoton(query) {
+      if (!query) return null;
+      try {
+        const url = `https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(query)}`;
+        const res = await withTimeout(fetch(url), 4500, "Photon");
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && Array.isArray(data.features) && data.features.length > 0) {
+          const coords = data.features[0]?.geometry?.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            const lng = parseFloat(coords[0]);
+            const lat = parseFloat(coords[1]);
+            if (isValidCoordPair(lat, lng)) {
+              return { lat, lng, source: "Photon" };
+            }
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function lookupBuiltinLandmark(...candidates) {
+      const combined = candidates.filter(Boolean).join(" ").toLowerCase();
+      if (!combined) return null;
+      for (const item of BUILTIN_LANDMARKS) {
+        if (item.keys.some((k) => combined.includes(k.toLowerCase()))) {
+          return { lat: item.lat, lng: item.lng, source: "내장 명소 사전" };
+        }
+      }
+      return null;
+    }
+
+    async function geocodeForOneTimePreview(item) {
+      const rawAddress = (item.address || item.mapUrl || "").trim();
+      const place = (item.place || "").trim();
+      const countryInfo = getCountryInfo(item.country);
+      const enCountry = countryInfo ? countryInfo.enName : "";
+      const isUrl = /^https?:\/\//i.test(rawAddress);
+
+      // (1) 주소에 좌표(@lat,lng / !3d...!4d... / "lat,lng")가 있으면 즉시 추출
+      const direct = extractCoordsFromText(rawAddress);
+      if (direct) return direct;
+
+      // (2) Nominatim API로 실제 주소 정밀 검색
+      if (rawAddress && !isUrl) {
+        const exactRes = await queryNominatim(rawAddress);
+        if (exactRes) return exactRes;
+
+        // (3) 괄호·상세층수 제거 후 재검색
+        const refinedQueries = buildRefinedAddressQueries(rawAddress, enCountry);
+        for (const q of refinedQueries) {
+          const refinedRes = await queryNominatim(q);
+          if (refinedRes) return refinedRes;
+        }
+
+        // (4) Photon 지오코더 폴백
+        const photonExact = await queryPhoton(rawAddress);
+        if (photonExact) return photonExact;
+
+        if (refinedQueries.length > 0) {
+          const photonRefined = await queryPhoton(refinedQueries[0]);
+          if (photonRefined) return photonRefined;
+        }
+      }
+
+      // (5) 장소명 + 국가 영문명 검색
+      const urlPlace = isUrl ? extractPlaceNameFromMapUrl(rawAddress) : "";
+      const primaryKeyword = place || urlPlace;
+
+      if (primaryKeyword) {
+        const nomWithCountry = await queryNominatim(enCountry ? `${primaryKeyword}, ${enCountry}` : primaryKeyword);
+        if (nomWithCountry) return nomWithCountry;
+
+        const photonWithCountry = await queryPhoton(enCountry ? `${primaryKeyword}, ${enCountry}` : primaryKeyword);
+        if (photonWithCountry) return photonWithCountry;
+
+        if (enCountry) {
+          const nomOnly = await queryNominatim(primaryKeyword);
+          if (nomOnly) return nomOnly;
+        }
+      }
+
+      // (6) 유럽 4개국 주요 명소·도시 40여 곳 내장 좌표 사전 폴백
+      return lookupBuiltinLandmark(place, rawAddress, urlPlace);
+    }
+
+    /* [6] Leaflet 지도 초기화 & 1회성 핀 표시/지우기 */
+    function setTileProvider(providerKey, isAutoFallback = false) {
+      if (!map || !TILE_PROVIDERS[providerKey]) return;
+      if (currentTileLayer) map.removeLayer(currentTileLayer);
+
+      tileErrorCount = 0;
+      elTileStyleSelect.value = providerKey;
+
+      const cfg = TILE_PROVIDERS[providerKey];
+      currentTileLayer = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: cfg.maxZoom
+      });
+
+      currentTileLayer.on("tileerror", () => {
+        tileErrorCount++;
+        if (tileErrorCount === 3 && !isAutoFallback) {
+          const fallbackKey = providerKey === "osm" ? "esri" : "osm";
+          setTileProvider(fallbackKey, true);
+          showToast(`지도 타일 로드 지연으로 ${fallbackKey.toUpperCase()} 지도로 자동 전환했습니다.`);
+        }
+      });
+
+      currentTileLayer.addTo(map);
+    }
+
+    function initMap() {
+      if (map) return;
+      if (typeof window.L === "undefined") {
+        window.__onLeafletReady = () => initMap();
+        return;
+      }
+
+      try {
+        map = L.map("tripMap", { zoomControl: true }).setView(APP_CONFIG.mapCenter, APP_CONFIG.mapZoom);
+        setTileProvider(APP_CONFIG.defaultTileStyle);
+
+        setTimeout(() => map && map.invalidateSize(), 200);
+        setTimeout(() => map && map.invalidateSize(), 800);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => {
+            if (map) map.invalidateSize();
+          });
+          ro.observe(elTripMap);
+        }
+      } catch (err) {
+        console.error("Map init error:", err);
+      }
+    }
+
+    function clearPreviewPin() {
+      if (previewMarker && map) {
+        map.removeLayer(previewMarker);
+        previewMarker = null;
+      }
+      elBtnClearPin.classList.add("hidden");
+      elBtnOpenGoogleMaps.classList.add("hidden");
+      elMapGuideText.innerHTML = `아래 로그에서 <b>[📍 지도에서 보기]</b> 버튼을 누르면 해당 위치가 일회성으로 표시됩니다.`;
+      if (map) {
+        map.flyTo(APP_CONFIG.mapCenter, APP_CONFIG.mapZoom, { duration: 0.7 });
+      }
+    }
+
+    async function previewLogOnMap(item, triggerBtn) {
+      if (!map) {
+        showToast("지도가 아직 초기화되지 않았습니다.");
+        return;
+      }
+
+      const originalHtml = triggerBtn ? triggerBtn.innerHTML : "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = "🔍 위치 검색 중...";
+      }
+      showToast(`'${item.place}' 위치를 검색하고 있습니다...`);
+
+      try {
+        const result = await geocodeForOneTimePreview(item);
+        if (!result) {
+          showToast("위치를 찾지 못했습니다. 실제 주소를 조금 더 구체적으로 입력해보세요.");
+          return;
+        }
+
+        // 기존 1회성 핀 제거
+        if (previewMarker) {
+          map.removeLayer(previewMarker);
+          previewMarker = null;
+        }
+
+        const cInfo = getCountryInfo(item.country);
+        const rawAddr = (item.address || item.mapUrl || "").trim();
+        const isDisplayAddr = rawAddr && !/^https?:\/\//i.test(rawAddr);
+        const expenseNum = Number(item.expense) || 0;
+        const cur = item.currency || "EUR";
+        let expenseHtml = "";
+        if (expenseNum > 0) {
+          const krwSub = cur !== "KRW"
+            ? `<div style="font-size:11px;color:#6c757d;">약 ${formatKRW(convertToKRW(expenseNum, cur))}원</div>`
+            : "";
+          expenseHtml = `
+            <div style="margin-top:5px;padding-top:4px;border-top:1px solid #ebe4d8;">
+              <div style="font-weight:700;color:#1b3448;">${getCurrencySymbol(cur)} ${formatAmount(expenseNum, cur)}</div>
+              ${krwSub}
+            </div>
+          `;
+        }
+
+        const popupHtml = `
+          <div style="font-family:'Noto Sans KR',sans-serif;min-width:190px;max-width:260px;">
+            <div style="font-size:11px;color:#b85d43;font-weight:700;">
+              ${cInfo.flag} ${cInfo.name} · ${escapeHtml(item.date)} ${escapeHtml(item.time)}
+            </div>
+            <div style="font-size:14px;font-weight:700;color:#1b3448;margin:3px 0;">${escapeHtml(item.place)}</div>
+            ${isDisplayAddr ? `<div style="font-size:11px;color:#466656;line-height:1.35;margin-bottom:3px;">${escapeHtml(rawAddr)}</div>` : ""}
+            <div style="font-size:12px;color:#333;">${escapeHtml(item.activity)}</div>
+            ${expenseHtml}
+          </div>
+        `;
+
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="preview-pin"><span>📍</span></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+          popupAnchor: [0, -34]
+        });
+
+        previewMarker = L.marker([result.lat, result.lng], { icon })
+          .bindPopup(popupHtml)
+          .addTo(map);
+
+        // 컨트롤 바 버튼 활성화 및 안내 배지 갱신
+        elBtnClearPin.classList.remove("hidden");
+        elBtnOpenGoogleMaps.href = buildGoogleMapsLink(rawAddr, item.place, result.lat, result.lng);
+        elBtnOpenGoogleMaps.classList.remove("hidden");
+        elMapGuideText.innerHTML = `<b>${cInfo.flag} ${escapeHtml(item.place)}</b> 위치 표시 중 <span class="text-gray-500">(${result.source})</span>`;
+
+        // 부드럽게 상단 지도로 스크롤 & 이동 & 팝업 오픈
+        elMapSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        map.flyTo([result.lat, result.lng], 15, { duration: 0.85 });
+        setTimeout(() => {
+          if (previewMarker) previewMarker.openPopup();
+        }, 450);
+
+        showToast(`'${item.place}' 위치를 지도에 표시했습니다. (${result.source})`);
+      } catch (err) {
+        console.error("Preview geocode error:", err);
+        showToast("위치 검색 중 오류가 발생했습니다.");
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.innerHTML = originalHtml;
+        }
+      }
+    }
+
+    elTileStyleSelect.addEventListener("change", (e) => setTileProvider(e.target.value));
+    elBtnClearPin.addEventListener("click", clearPreviewPin);
+
+    /* [7] 달력 렌더링 (다중 선택) */
+    function renderCalendar() {
+      elCalMonthTitle.textContent = `${viewYear}년 ${viewMonth}월`;
+
+      const datesWithData = new Set(logs.map((l) => l.date));
+      const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+
+      let html = weekdays
+        .map((d, i) => {
+          const colorCls = i === 0 ? "text-[#c94a4a]" : i === 6 ? "text-[#3b6ea5]" : "text-gray-500";
+          return `<div class="text-center text-xs font-semibold py-1 ${colorCls}">${d}</div>`;
+        })
+        .join("");
+
+      const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay();
+      const lastDate = new Date(viewYear, viewMonth, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="h-11"></div>`;
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const dateStr = `${viewYear}-${String(viewMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const hasData = datesWithData.has(dateStr);
+        const isSelected = selectedDates.has(dateStr);
+
+        let cls = "cal-day h-11 rounded-xl border flex flex-col items-center justify-center cursor-pointer text-sm transition select-none ";
+        if (isSelected) {
+          cls += "selected bg-navy text-white border-navy font-bold shadow-sm";
+        } else if (hasData) {
+          cls += "has-data bg-ivory border-stoneBorder text-navy font-bold hover:border-navy";
+        } else {
+          cls += "bg-soft border-transparent text-gray-700 font-medium hover:border-navy/50";
+        }
+
+        html += `<div class="${cls}" data-date="${dateStr}"><span>${day}</span></div>`;
+      }
+
+      elCalendarGrid.innerHTML = html;
+
+      if (selectedDates.size === 0) {
+        elSelectedDatesBadge.textContent = "전체 날짜 표시 중";
+      } else {
+        const sorted = Array.from(selectedDates).sort();
+        elSelectedDatesBadge.textContent = `${sorted.length}일 선택됨 (${sorted.map((d) => d.slice(5)).join(", ")})`;
+      }
+    }
+
+    elCalendarGrid.addEventListener("click", (e) => {
+      const cell = e.target.closest(".cal-day");
+      if (!cell || !cell.dataset.date) return;
+
+      const dateStr = cell.dataset.date;
+      if (selectedDates.has(dateStr)) {
+        selectedDates.delete(dateStr);
+      } else {
+        selectedDates.add(dateStr);
+      }
+      renderAll();
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById("clearDatesBtn").addEventListener("click", () => {
+      selectedDates.clear();
+      renderAll();
+    });
+
+    /* [8] 필터링, 3열 대시보드 요약, 날짜별 그룹핑 시계열 로그 렌더링 */
+    function getFilteredSortedLogs() {
+      const filtered = selectedDates.size === 0
+        ? [...logs]
+        : logs.filter((item) => selectedDates.has(item.date));
+
+      return filtered.sort((a, b) => {
+        const keyA = `${a.date || ""} ${a.time || ""}`;
+        const keyB = `${b.date || ""} ${b.time || ""}`;
+        return keyA.localeCompare(keyB);
+      });
+    }
+
+    function renderSummary(filteredLogs) {
+      // 1) 맨 왼쪽 박스: 집계 기간
+      if (selectedDates.size > 0) {
+        elSummaryDaysCount.textContent = selectedDates.size.toLocaleString("ko-KR");
+        elSummaryDaysSubtext.textContent = "선택된 날짜 기준";
+      } else {
+        const uniqueDates = new Set(logs.map((l) => l.date).filter(Boolean));
+        elSummaryDaysCount.textContent = uniqueDates.size.toLocaleString("ko-KR");
+        elSummaryDaysSubtext.textContent = "전체 기록 기준";
+      }
+
+      // 2) 가운데 박스: 방문 장소
+      elTotalPlacesCount.textContent = filteredLogs.length.toLocaleString("ko-KR");
+
+      // 3) 오른쪽 박스: 지출 총액 (한화 약 ___원 + 화폐별 합산)
+      const totalsByCurrency = {};
+      let grandTotalKRW = 0;
+
+      filteredLogs.forEach((item) => {
+        const val = Number(item.expense) || 0;
+        if (val > 0) {
+          const cur = item.currency || "EUR";
+          totalsByCurrency[cur] = (totalsByCurrency[cur] || 0) + val;
+          grandTotalKRW += convertToKRW(val, cur);
+        }
+      });
+
+      elGrandTotalKrw.textContent = `한화 약 ${formatKRW(grandTotalKRW)}원`;
+
+      const entries = Object.entries(totalsByCurrency);
+      if (entries.length === 0) {
+        elTotalExpenseList.innerHTML = `<span class="text-xs text-gray-400">지출 내역 없음</span>`;
+      } else {
+        elTotalExpenseList.innerHTML = entries
+          .map(([cur, sum]) => {
+            const krwPart = cur !== "KRW"
+              ? `<span class="text-[11px] font-medium text-gray-500 ml-1">(약 ${formatKRW(convertToKRW(sum, cur))}원)</span>`
+              : "";
+            return `
+              <div class="bg-soft border border-stoneBorder px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold text-navy inline-flex items-baseline flex-wrap">
+                <span class="text-[11px] font-semibold text-terracotta mr-1">${escapeHtml(cur)}</span>
+                <span>${getCurrencySymbol(cur)} ${formatAmount(sum, cur)}</span>
+                ${krwPart}
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    function renderLogs(filteredLogs) {
+      elLogCountText.textContent = `총 ${filteredLogs.length}건`;
+
+      if (filteredLogs.length === 0) {
+        elLogList.innerHTML = `
+          <div class="text-center py-12 px-5 bg-ivory border border-dashed border-stoneBorder rounded-2xl text-gray-500 text-sm">
+            표시할 여행 기록이 없습니다.<br />
+            위 입력란에서 새로운 유럽 여행 일정을 추가해보세요!
+          </div>
+        `;
+        return;
+      }
+
+      // 날짜별 그룹핑
+      const groupsMap = new Map();
+      filteredLogs.forEach((item) => {
+        const key = item.date || "날짜 미지정";
+        if (!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push(item);
+      });
+
+      const allUniqueDates = Array.from(new Set(logs.map((l) => l.date).filter(Boolean))).sort();
+
+      let html = "";
+      for (const [dateKey, items] of groupsMap.entries()) {
+        const dayIndex = allUniqueDates.indexOf(dateKey);
+        const dayBadge = dayIndex >= 0 ? `DAY ${dayIndex + 1}` : "DAY";
+
+        const flags = Array.from(new Set(items.map((i) => i.country).filter(Boolean)))
+          .map((code) => {
+            const c = getCountryInfo(code);
+            return `<span class="inline-flex items-center gap-1 bg-ivory border border-stoneBorder px-2 py-0.5 rounded-full text-xs font-medium text-navy">${c.flag} ${c.name}</span>`;
+          })
+          .join("");
+
+        const dayTotals = {};
+        let dayTotalKRW = 0;
+        items.forEach((i) => {
+          const val = Number(i.expense) || 0;
+          if (val > 0) {
+            const cur = i.currency || "EUR";
+            dayTotals[cur] = (dayTotals[cur] || 0) + val;
+            dayTotalKRW += convertToKRW(val, cur);
+          }
+        });
+
+        const dayCurrencyBadges = Object.entries(dayTotals)
+          .map(([cur, sum]) => `<span class="text-xs font-bold text-navy bg-brassSoft border border-brass/30 px-2.5 py-0.5 rounded-full">${getCurrencySymbol(cur)} ${formatAmount(sum, cur)}</span>`)
+          .join("");
+
+        const dayKrwBadge = dayTotalKRW > 0
+          ? `<span class="text-xs font-semibold text-gray-600 bg-ivory border border-stoneBorder px-2.5 py-0.5 rounded-full">한화 약 ${formatKRW(dayTotalKRW)}원</span>`
+          : "";
+
+        const itemsHtml = items
+          .map((item) => {
+            const cInfo = getCountryInfo(item.country);
+            const itemCountryPill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-soft border border-stoneBorder text-xs font-semibold text-navy">${cInfo.flag} ${cInfo.name}</span>`;
+
+            const catLabel = getCategoryLabel(item.category);
+            const categoryBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-brassSoft border border-brass/40 text-[11px] font-semibold text-navy">${escapeHtml(catLabel)}</span>`;
+
+            const rawAddress = (item.address || item.mapUrl || "").trim();
+            const isDisplayAddress = rawAddress && !/^https?:\/\//i.test(rawAddress);
+            const canPreviewMap = Boolean(rawAddress || item.place);
+
+            const expenseNum = Number(item.expense) || 0;
+            const cur = item.currency || "EUR";
+            let expenseBlockHtml = `<span class="text-gray-300 font-normal">-</span>`;
+            if (expenseNum > 0) {
+              const krwSubHtml = cur !== "KRW"
+                ? `<div class="text-[11px] font-medium text-gray-500 mt-0.5">약 ${formatKRW(convertToKRW(expenseNum, cur))}원</div>`
+                : "";
+              expenseBlockHtml = `
+                <div class="text-navy font-bold">${getCurrencySymbol(cur)} ${formatAmount(expenseNum, cur)}</div>
+                ${krwSubHtml}
+              `;
+            }
+
+            const detailsBlock = item.details
+              ? `<div class="mt-1.5 text-xs text-gray-600 bg-soft border-l-2 border-brass px-2.5 py-1.5 rounded-r-lg leading-relaxed">${escapeHtml(item.details)}</div>`
+              : "";
+
+            return `
+              <div class="relative pl-8 sm:pl-10 pr-4 sm:pr-5 py-4 grid grid-cols-[1fr_auto] lg:grid-cols-[68px_1.2fr_1.35fr_130px_116px] gap-x-3 gap-y-2 items-start hover:bg-soft/60 transition">
+                <!-- 타임라인 노드 점 -->
+                <span class="absolute left-[7px] sm:left-[9px] top-[22px] w-2.5 h-2.5 rounded-full bg-terracotta border-2 border-ivory shadow-sm"></span>
+
+                <!-- 시간 -->
+                <div class="text-xs sm:text-sm font-bold text-navy pt-0.5">${escapeHtml(item.time)}</div>
+
+                <!-- 국가 배지 + 유형 배지 + 장소명 + 실제 주소 + [📍 지도에서 보기] 버튼 -->
+                <div class="flex flex-col gap-1.5 col-span-2 lg:col-span-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${itemCountryPill}
+                    ${categoryBadgeHtml}
+                  </div>
+                  <div class="text-sm font-bold text-[#222629]">${escapeHtml(item.place)}</div>
+                  ${isDisplayAddress ? `<div class="text-[11px] text-gray-500 leading-snug break-words">${escapeHtml(rawAddress)}</div>` : ""}
+                  ${canPreviewMap ? `
+                    <button type="button" class="mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-terracotta/40 bg-terracottaSoft text-terracotta hover:bg-terracotta hover:text-white transition text-xs font-semibold w-fit disabled:opacity-50" data-preview-id="${escapeHtml(item.id)}">
+                      📍 지도에서 보기
+                    </button>
+                  ` : ""}
+                </div>
+
+                <!-- 활동 + 상세내용 -->
+                <div class="col-span-2 lg:col-span-1">
+                  <div class="text-sm font-medium text-gray-800 break-keep">${escapeHtml(item.activity)}</div>
+                  ${detailsBlock}
+                </div>
+
+                <!-- 지출액 (+ 한화 환산) -->
+                <div class="text-left lg:text-right text-sm col-span-2 lg:col-span-1 leading-tight">
+                  ${expenseBlockHtml}
+                </div>
+
+                <!-- 수정 / 삭제 버튼 -->
+                <div class="row-start-1 col-start-2 lg:row-start-auto lg:col-start-auto flex items-center gap-1.5 justify-self-end">
+                  <button type="button" class="h-8 px-2.5 rounded-lg border border-stoneBorder bg-soft text-navy text-xs font-semibold hover:bg-navy hover:text-white hover:border-navy transition" data-edit-id="${escapeHtml(item.id)}">
+                    수정
+                  </button>
+                  <button type="button" class="h-8 px-2.5 rounded-lg border border-red-200 bg-red-50/80 text-[#d64545] text-xs font-semibold hover:bg-[#d64545] hover:text-white hover:border-[#d64545] transition" data-delete-id="${escapeHtml(item.id)}" data-delete-place="${escapeHtml(item.place)}">
+                    삭제
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        html += `
+          <article class="bg-ivory border border-stoneBorder rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 bg-gradient-to-r from-[#f7f1e6] to-[#fbf8f2] border-b border-stoneBorder/80 flex flex-wrap justify-between items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-serif text-xs font-bold tracking-wider bg-navy text-white px-2.5 py-1 rounded-md">${dayBadge}</span>
+                <h3 class="text-sm sm:text-base font-bold text-navy">${escapeHtml(formatDotDateWithWeekday(dateKey))}</h3>
+                <span class="text-xs text-gray-500 font-medium">(${items.length}건)</span>
+                <div class="flex flex-wrap gap-1">${flags}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${dayCurrencyBadges}
+                ${dayKrwBadge}
+              </div>
+            </div>
+            <div class="relative divide-y divide-stoneBorder/60">
+              <div class="absolute left-[11px] sm:left-[13px] top-0 bottom-0 w-0.5 bg-stoneBorder/80 pointer-events-none"></div>
+              ${itemsHtml}
+            </div>
+          </article>
+        `;
+      }
+
+      elLogList.innerHTML = html;
+    }
+
+    function renderAll() {
+      const filtered = getFilteredSortedLogs();
+      renderCalendar();
+      renderSummary(filtered);
+      renderLogs(filtered);
+    }
+
+    /* [9] 환율 설정 모달 이벤트 */
+    function openRateModal() {
+      elRateEUR.value = exchangeRates.EUR;
+      elRateCHF.value = exchangeRates.CHF;
+      elRateUSD.value = exchangeRates.USD;
+      elRateGBP.value = exchangeRates.GBP;
+      elRateModal.classList.remove("hidden");
+      elRateModal.classList.add("flex");
+    }
+
+    function closeRateModal() {
+      elRateModal.classList.add("hidden");
+      elRateModal.classList.remove("flex");
+    }
+
+    elBtnOpenRateModal.addEventListener("click", openRateModal);
+    elCloseRateModalBtn.addEventListener("click", closeRateModal);
+    elCancelRateBtn.addEventListener("click", closeRateModal);
+    elRateModal.addEventListener("click", (e) => {
+      if (e.target === elRateModal) closeRateModal();
+    });
+
+    elResetRatesBtn.addEventListener("click", () => {
+      elRateEUR.value = APP_CONFIG.exchangeRates.EUR;
+      elRateCHF.value = APP_CONFIG.exchangeRates.CHF;
+      elRateUSD.value = APP_CONFIG.exchangeRates.USD;
+      elRateGBP.value = APP_CONFIG.exchangeRates.GBP;
+    });
+
+    elRateForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      exchangeRates = {
+        KRW: 1,
+        EUR: parseFloat(elRateEUR.value) || APP_CONFIG.exchangeRates.EUR,
+        CHF: parseFloat(elRateCHF.value) || APP_CONFIG.exchangeRates.CHF,
+        USD: parseFloat(elRateUSD.value) || APP_CONFIG.exchangeRates.USD,
+        GBP: parseFloat(elRateGBP.value) || APP_CONFIG.exchangeRates.GBP
+      };
+      saveRates();
+      closeRateModal();
+      renderAll();
+      showToast("환율이 적용되어 한화 금액이 다시 계산되었습니다.");
+    });
+
+    /* [10] 로그 클릭 이벤트 ([📍 지도에서 보기] / [수정] / [삭제]) */
+    elLogList.addEventListener("click", (e) => {
+      const previewBtn = e.target.closest("[data-preview-id]");
+      if (previewBtn) {
+        const target = logs.find((item) => item.id === previewBtn.dataset.previewId);
+        if (target) previewLogOnMap(target, previewBtn);
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-id]");
+      if (editBtn) {
+        openEditModal(editBtn.dataset.editId);
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-id]");
+      if (delBtn) {
+        openDeleteModal(delBtn.dataset.deleteId, delBtn.dataset.deletePlace);
+      }
+    });
+
+    /* 삭제 확인 모달 */
+    function openDeleteModal(id, placeName) {
+      pendingDeleteId = id;
+      elDeleteModalMsg.textContent = `'${placeName || "이"}' 여행 기록을 삭제할까요?`;
+      elDeleteModal.classList.remove("hidden");
+      elDeleteModal.classList.add("flex");
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      elDeleteModal.classList.add("hidden");
+      elDeleteModal.classList.remove("flex");
+    }
+
+    elCancelDeleteBtn.addEventListener("click", closeDeleteModal);
+    elDeleteModal.addEventListener("click", (e) => {
+      if (e.target === elDeleteModal) closeDeleteModal();
+    });
+
+    elConfirmDeleteBtn.addEventListener("click", async () => {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      closeDeleteModal();
+      await handleDeleteLog(targetId);
+    });
+
+    /* 수정 모달 */
+    function openEditModal(id) {
+      const target = logs.find((item) => item.id === id);
+      if (!target) return;
+
+      editingLogId = id;
+      elEditCountry.value = target.country || "FR";
+      elEditDate.value = target.date || APP_CONFIG.defaultInputDate;
+      elEditTime.value = target.time || APP_CONFIG.defaultInputTime;
+      elEditPlace.value = target.place || "";
+      elEditAddress.value = target.address || target.mapUrl || "";
+      elEditActivity.value = target.activity || "";
+      elEditDetails.value = target.details || "";
+      elEditCategory.value = target.category || "기타";
+      elEditExpense.value = Number(target.expense) > 0 ? target.expense : "";
+      elEditCurrency.value = target.currency || "EUR";
+
+      elEditModal.classList.remove("hidden");
+      elEditModal.classList.add("flex");
+    }
+
+    function closeEditModal() {
+      editingLogId = null;
+      elEditModal.classList.add("hidden");
+      elEditModal.classList.remove("flex");
+    }
+
+    elCloseEditModalBtn.addEventListener("click", closeEditModal);
+    elCancelEditBtn.addEventListener("click", closeEditModal);
+    elEditModal.addEventListener("click", (e) => {
+      if (e.target === elEditModal) closeEditModal();
+    });
+
+    elEditForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!editingLogId) return;
+
+      elSaveEditBtn.disabled = true;
+      elSaveEditBtn.textContent = "저장중";
+
+      try {
+        const updatedFields = {
+          country: elEditCountry.value,
+          date: elEditDate.value,
+          time: elEditTime.value,
+          place: elEditPlace.value.trim(),
+          address: elEditAddress.value.trim(),
+          mapUrl: elEditAddress.value.trim(),
+          activity: elEditActivity.value.trim(),
+          details: elEditDetails.value.trim(),
+          category: elEditCategory.value,
+          expense: parseFloat(elEditExpense.value) || 0,
+          currency: elEditCurrency.value
+        };
+
+        const targetId = editingLogId;
+
+        if (isOnlineMode && db && fbFirestoreMod && !targetId.startsWith("local-")) {
+          setSyncStatus("syncing", "수정 중...");
+          await withTimeout(
+            fbFirestoreMod.updateDoc(fbFirestoreMod.doc(db, APP_CONFIG.collectionName, targetId), updatedFields),
+            APP_CONFIG.dbTimeoutMs,
+            "기록 수정"
+          );
+          setSyncStatus("connected", "Firestore 실시간 동기화");
+        }
+
+        logs = logs.map((item) => (item.id === targetId ? normalizeRecord({ ...item, ...updatedFields }) : item));
+        saveLocalBackup(logs);
+        renderAll();
+
+        closeEditModal();
+        showToast("여행 기록이 수정되었습니다.");
+      } catch (err) {
+        console.error(err);
+        const codeMsg = err && err.code ? ` (${err.code})` : "";
+        setSyncStatus("error", `수정 오류${codeMsg}`);
+        showToast("수정 실패: " + (err.code || err.message));
+      } finally {
+        elSaveEditBtn.disabled = false;
+        elSaveEditBtn.textContent = "수정 저장";
+      }
+    });
+
+    /* [11] CRUD: 기록 추가(좌표 계산 없이 즉시 저장) & 삭제 */
+    elForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      elBtnAdd.disabled = true;
+      elBtnAdd.textContent = "저장중";
+
+      try {
+        const addressVal = elInputAddress.value.trim();
+        const newRecord = {
+          country: elInputCountry.value,
+          date: elInputDate.value,
+          time: elInputTime.value,
+          place: elInputPlace.value.trim(),
+          address: addressVal,
+          mapUrl: addressVal,
+          activity: elInputActivity.value.trim(),
+          details: elInputDetails.value.trim(),
+          category: elInputCategory.value,
+          expense: parseFloat(elInputExpense.value) || 0,
+          currency: elInputCurrency.value
+        };
+
+        if (isOnlineMode && logsColRef && fbFirestoreMod) {
+          setSyncStatus("syncing", "저장 중...");
+          const docRef = await withTimeout(
+            fbFirestoreMod.addDoc(logsColRef, { ...newRecord, createdAt: fbFirestoreMod.serverTimestamp() }),
+            APP_CONFIG.dbTimeoutMs,
+            "기록 저장"
+          );
+          setSyncStatus("connected", "Firestore 실시간 동기화");
+
+          if (!logs.some((l) => l.id === docRef.id)) {
+            logs.push(normalizeRecord({ ...newRecord, id: docRef.id }));
+            saveLocalBackup(logs);
+          }
+          renderAll();
+        } else {
+          logs.push(normalizeRecord({ ...newRecord, id: "local-" + Date.now() }));
+          saveLocalBackup(logs);
+          renderAll();
+        }
+
+        // 연속 입력 편의를 위해 국가/날짜/유형/화폐는 유지
+        elInputPlace.value = "";
+        elInputAddress.value = "";
+        elInputActivity.value = "";
+        elInputDetails.value = "";
+        elInputExpense.value = "";
+
+        showToast("여행 기록이 추가되었습니다.");
+      } catch (err) {
+        console.error(err);
+        const codeMsg = err && err.code ? ` (${err.code})` : "";
+        setSyncStatus("error", `저장 오류${codeMsg}`);
+        showToast("저장 오류: " + (err.code || err.message));
+      } finally {
+        elBtnAdd.disabled = false;
+        elBtnAdd.textContent = "추가";
+      }
+    });
+
+    async function handleDeleteLog(id) {
+      try {
+        if (isOnlineMode && db && fbFirestoreMod && !id.startsWith("local-")) {
+          setSyncStatus("syncing", "삭제 중...");
+          await withTimeout(
+            fbFirestoreMod.deleteDoc(fbFirestoreMod.doc(db, APP_CONFIG.collectionName, id)),
+            APP_CONFIG.dbTimeoutMs,
+            "기록 삭제"
+          );
+          setSyncStatus("connected", "Firestore 실시간 동기화");
+        } else {
+          logs = logs.filter((item) => item.id !== id);
+          saveLocalBackup(logs);
+          renderAll();
+        }
+        showToast("기록이 삭제되었습니다.");
+      } catch (err) {
+        console.error(err);
+        const codeMsg = err && err.code ? ` (${err.code})` : "";
+        setSyncStatus("error", `삭제 오류${codeMsg}`);
+        showToast("삭제 실패: " + (err.code || err.message));
+      }
+    }
+
+    /* [12] Firestore 동적 로드 + initializeFirestore + 8초 타임아웃 + onSnapshot */
+    async function initFirebase() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      setSyncStatus("syncing", "DB 연결 중...");
+
+      try {
+        const [appMod, fsMod] = await withTimeout(
+          Promise.all([
+            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+          ]),
+          APP_CONFIG.dbTimeoutMs,
+          "Firebase SDK 로드"
+        );
+
+        fbFirestoreMod = fsMod;
+
+        const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
+        if (!db) {
+          db = fsMod.initializeFirestore(app, {
+            experimentalForceLongPolling: true,
+            useFetchStreams: false
+          });
+        }
+        logsColRef = fsMod.collection(db, APP_CONFIG.collectionName);
+
+        let initialSnapshotReceived = false;
+        const initTimeoutId = setTimeout(() => {
+          if (!initialSnapshotReceived) {
+            setSyncStatus("syncing", "연결 지연 (로컬 백업 · 재시도 중)");
+            logs = loadLocalBackup();
+            renderAll();
+          }
+        }, APP_CONFIG.dbTimeoutMs);
+
+        unsubscribeSnapshot = fsMod.onSnapshot(
+          logsColRef,
+          (snapshot) => {
+            clearTimeout(initTimeoutId);
+            initialSnapshotReceived = true;
+            isOnlineMode = true;
+
+            logs = snapshot.docs.map((d) => normalizeRecord({ id: d.id, ...d.data() }));
+            saveLocalBackup(logs);
+            setSyncStatus("connected", "Firestore 실시간 동기화");
+            renderAll();
+          },
+          (error) => {
+            clearTimeout(initTimeoutId);
+            console.error("Firestore onSnapshot error:", error);
+            isOnlineMode = false;
+            const errCode = error && error.code ? error.code : "connection-error";
+            setSyncStatus("error", `DB 오류 (${errCode})`);
+            logs = loadLocalBackup();
+            renderAll();
+            showToast(`Firestore 오류 (${errCode}) — 로컬 백업을 표시합니다.`);
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        isOnlineMode = false;
+        const errCode = err && err.code ? err.code : err.message;
+        setSyncStatus("error", `로컬 모드 (${errCode})`);
+        logs = loadLocalBackup();
+        renderAll();
+        showToast(`DB 연결 실패 (${errCode}) — 로컬 모드로 동작합니다.`);
+      }
+    }
+
+    elBtnReconnect.addEventListener("click", () => {
+      initFirebase();
+    });
+
+    /* [13] 앱 부트스트랩 */
+    function initApp() {
+      elTitle.textContent = APP_CONFIG.title;
+      document.title = APP_CONFIG.title;
+
+      loadSavedRates();
+
+      const countryOptionsHtml = COUNTRIES
+        .map((c) => `<option value="${c.code}">${c.flag} ${c.name}</option>`)
+        .join("");
+      elInputCountry.innerHTML = countryOptionsHtml;
+      elEditCountry.innerHTML = countryOptionsHtml;
+
+      const categoryOptionsHtml = APP_CONFIG.expenseCategories
+        .map((c) => `<option value="${c.value}">${c.label}</option>`)
+        .join("");
+      elInputCategory.innerHTML = categoryOptionsHtml;
+      elEditCategory.innerHTML = categoryOptionsHtml;
+
+      elInputDate.value = APP_CONFIG.defaultInputDate;
+      elInputTime.value = APP_CONFIG.defaultInputTime;
+
+      const currencyOptionsHtml = APP_CONFIG.currencies
+        .map((c) => `<option value="${c.code}">${c.code}</option>`)
+        .join("");
+      elInputCurrency.innerHTML = currencyOptionsHtml;
+      elEditCurrency.innerHTML = currencyOptionsHtml;
+
+      // 1) 로컬 백업 선로드 + 지도/달력/대시보드/로그 즉시 렌더링
+      logs = loadLocalBackup();
+      initMap();
+      renderAll();
+
+      // 2) Firestore 실시간 연결 시작 (비동기)
+      initFirebase();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
